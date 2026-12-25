@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>クイズミリオネア風 クイズメーカー（自動保存対応）</title>
+<style>
+  :root {
+    --cyan: #00b4e6;
+    --cyan-glow: rgba(0, 180, 230, 0.55);
+    --bg: #000000;
+    --gold: #f7b500;
+    --orange: #e67e00;
+    --green: #00c853;
+    --red: #d50000;
+    --text: #ffffff;
+    --panel: #0a141f;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 共通ボタン */
+  .btn {
+    background: #0d2233;
+    color: #fff;
+    border: 2px solid var(--cyan);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+  .btn:hover {
+    background: var(--cyan);
+    color: #000;
+  }
+  .btn-primary {
+    background: var(--cyan);
+    color: #000;
+  }
+  .btn-primary:hover {
+    background: #33d1ff;
+  }
+  .btn-danger {
+    border-color: #ff4d4d;
+    background: #2b0f0f;
+    color: #ff9999;
+  }
+  .btn-danger:hover {
+    background: #ff4d4d;
+    color: #000;
+  }
+
+  /* =====================
+     作成・編集画面
+  ===================== */
+  #editor-screen {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+  }
+  .editor-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 2px solid var(--cyan);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+  .editor-header h1 {
+    font-size: 22px;
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan-glow);
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .save-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #061420;
+    border: 1px solid #164863;
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  #save-status {
+    color: #4ade80;
+    font-weight: bold;
+  }
+  .save-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .question-card {
+    background: var(--panel);
+    border: 2px solid #164863;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .question-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .q-badge {
+    background: var(--cyan);
+    color: #000;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+  .form-group {
+    margin-bottom: 12px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: #8fd9f0;
+    margin-bottom: 4px;
+    font-weight: bold;
+  }
+  .form-group textarea,
+  .form-group input[type="text"] {
+    width: 100%;
+    background: #02080d;
+    border: 1px solid #1f6b8c;
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .form-group textarea {
+    min-height: 60px;
+    resize: vertical;
+  }
+  .choices-grid-edit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .choices-grid-edit {
+      grid-template-columns: 1fr;
+    }
+  }
+  .choice-edit-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .choice-edit-item input[type="radio"] {
+    accent-color: var(--gold);
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  .choice-label-key {
+    color: var(--gold);
+    font-weight: bold;
+    width: 22px;
+  }
+  .image-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .preview-thumb {
+    max-height: 80px;
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+  }
+
+  /* =====================
+     出題画面（ミリオネア風）
+  ===================== */
+  #play-screen {
+    display: none;
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    overflow: hidden;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* 上部操作バー（控えめ） */
+  .top-control-bar {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 50;
+    opacity: 0.35;
+    transition: opacity 0.25s;
+  }
+  .top-control-bar:hover {
+    opacity: 1;
+  }
+  .mini-btn {
+    background: rgba(0, 20, 30, 0.85);
+    color: #b7efff;
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .mini-btn:hover {
+    background: var(--cyan);
+    color: #000;
+  }
+
+  /* 上段：賞金枠とライフライン */
+  .stage-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 28px 0 0 0;
+    width: 100%;
+    z-index: 10;
+  }
+
+  .prize-row {
+    display: flex;
+    align-items: center;
+  }
+  .line-left-prize {
+    width: 4vw;
+    min-width: 24px;
+    height: 5px;
+    background: var(--cyan);
+  }
+  .hex-box-prize {
+    position: relative;
+    min-width: 28vw;
+    max-width: 420px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    padding: 0 36px 0 28px;
+    background: #000;
+    clip-path: polygon(22px 0%, calc(100% - 22px) 0%, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0% 50%);
+  }
+  .hex-border-prize {
+    padding: 5px;
+    background: var(--cyan);
+    clip-path: polygon(24px 0%, calc(100% - 24px) 0%, 100% 50%, calc(100% - 24px) 100%, 24px 100%, 0% 50%);
+  }
+  .prize-yen {
+    color: var(--gold);
+    font-size: clamp(22px, 2.8vw, 34px);
+    font-weight: bold;
+    margin-right: 12px;
+  }
+  .prize-amount {
+    color: #ffffff;
+    font-size: clamp(20px, 2.6vw, 32px);
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  /* ライフライン */
+  .lifelines {
+    display: flex;
+    gap: 14px;
+    padding-right: 3vw;
+  }
+  .lifeline-btn {
+    width: clamp(68px, 8vw, 108px);
+    height: clamp(44px, 5.2vw, 66px);
+    border-radius: 50%;
+    background: #000;
+    border: 5px solid var(--cyan);
+    color: #fff;
+    font-weight: bold;
+    font-size: clamp(14px, 1.6vw, 22px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s, border-color 0.2s;
+  }
+  .lifeline-btn:hover:not(.used) {
+    transform: scale(1.06);
+    box-shadow: 0 0 12px var(--cyan-glow);
+  }
+  .lifeline-btn.used {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .lifeline-btn.used::after {
+    content: "";
+    position: absolute;
+    width: 85%;
+    height: 4px;
+    background: #ff2e2e;
+    transform: rotate(-28deg);
+    border-radius: 2px;
+  }
+  .lifeline-btn svg {
+    width: 55%;
+    height: 55%;
+    fill: #ffffff;
+  }
+
+  /* 中段：画像表示エリア */
+  .stage-middle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 20px;
+    min-height: 0;
+  }
+  #play-image {
+    max-width: 70vw;
+    max-height: 36vh;
+    object-fit: contain;
+    border: 3px solid var(--cyan);
+    border-radius: 6px;
+    box-shadow: 0 0 20px rgba(0, 180, 230, 0.35);
+    display: none;
+  }
+  .q-counter {
+    color: #6fd3ef;
+    font-size: 14px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    opacity: 0.85;
+  }
+
+  /* 下段：問題枠＋2×2選択肢 */
+  .stage-bottom {
+    width: 100%;
+    padding-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .hex-row-full {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .h-line {
+    height: 5px;
+    background: var(--cyan);
+    flex: 1;
+    min-width: 16px;
+  }
+
+  .question-hex-border {
+    width: 88vw;
+    max-width: 1320px;
+    padding: 5px;
+    background: var(--cyan);
+    clip-path: polygon(36px 0%, calc(100% - 36px) 0%, 100% 50%, calc(100% - 36px) 100%, 36px 100%, 0% 50%);
+  }
+  .question-hex-inner {
+    width: 100%;
+    min-height: clamp(82px, 12vh, 130px);
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px 48px;
+    font-size: clamp(18px, 2.3vw, 32px);
+    font-weight: bold;
+    line-height: 1.35;
+    clip-path: polygon(33px 0%, calc(100% - 33px) 0%, 100% 50%, calc(100% - 33px) 100%, 33px 100%, 0% 50%);
+  }
+
+  .choices-row-pair {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .h-line-mid {
+    height: 5px;
+    background: var(--cyan);
+    width: 4vw;
+    min-width: 16px;
+  }
+  .choice-hex-border {
+    flex: 1;
+    max-width: 43vw;
+    padding: 4px;
+    background: var(--cyan);
+    clip-path: polygon(28px 0%, calc(100% - 28px) 0%, 100% 50%, calc(100% - 28px) 100%, 28px 100%, 0% 50%);
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .choice-hex-border:hover:not(.locked) {
+    filter: brightness(1.18);
+  }
+  .choice-hex-inner {
+    width: 100%;
+    min-height: clamp(50px, 7.6vh, 72px);
+    background: #000;
+    display: flex;
+    align-items: center;
+    padding: 8px 34px;
+    font-size: clamp(16px, 1.9vw, 26px);
+    font-weight: bold;
+    color: #fff;
+    clip-path: polygon(25px 0%, calc(100% - 25px) 0%, 100% 50%, calc(100% - 25px) 100%, 25px 100%, 0% 50%);
+    transition: background 0.25s, color 0.25s;
+  }
+  .choice-diamond {
+    color: var(--gold);
+    margin-right: 8px;
+    font-size: 0.9em;
+  }
+  .choice-key {
+    color: var(--gold);
+    margin-right: 12px;
+    white-space: nowrap;
+  }
+  .choice-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 状態スタイル */
+  .choice-hex-border.selected .choice-hex-inner {
+    background: linear-gradient(90deg, #d46a00, #f59e0b, #d46a00);
+    color: #000;
+  }
+  .choice-hex-border.selected .choice-diamond,
+  .choice-hex-border.selected .choice-key {
+    color: #ffffff;
+  }
+
+  .choice-hex-border.correct .choice-hex-inner {
+    background: linear-gradient(90deg, #007e33, #00e676, #007e33);
+    color: #000;
+    animation: flashCorrect 0.35s alternate 5;
+  }
+  .choice-hex-border.correct .choice-diamond,
+  .choice-hex-border.correct .choice-key {
+    color: #ffffff;
+  }
+
+  .choice-hex-border.wrong .choice-hex-inner {
+    background: linear-gradient(90deg, #8e0000, #ff1744, #8e0000);
+    color: #fff;
+  }
+  .choice-hex-border.hidden-5050 {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @keyframes flashCorrect {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.45); }
+  }
+
+  /* オーディエンスモーダル */
+  #audience-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .audience-box {
+    background: #02121d;
+    border: 3px solid var(--cyan);
+    border-radius: 12px;
+    padding: 24px 32px;
+    width: min(460px, 90vw);
+    text-align: center;
+  }
+  .audience-bars {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    height: 180px;
+    margin: 20px 0;
+    gap: 12px;
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 60px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar-pct {
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: var(--gold);
+  }
+  .bar-fill {
+    width: 100%;
+    background: linear-gradient(180deg, #33d1ff, #007ea7);
+    border-radius: 4px 4px 0 0;
+    transition: height 0.6s ease;
+  }
+  .bar-label {
+    margin-top: 6px;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  /* 結果画面 */
+  #result-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 120;
+  }
+  #result-screen h2 {
+    font-size: clamp(28px, 4vw, 48px);
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+  #result-summary {
+    font-size: clamp(18px, 2.5vw, 28px);
+    margin-bottom: 28px;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 作成・編集画面 ==================== -->
+<div id="editor-screen">
+  <div class="editor-header">
+    <h1>クイズミリオネア風 クイズ作成</h1>
+    <div class="header-actions">
+      <button class="btn" onclick="addQuestion()">＋ 問題を追加</button>
+      <button class="btn btn-primary" onclick="startQuiz()">▶ クイズ出題へ</button>
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <span id="save-status">✓ 自動保存されています（ブラウザに保存）</span>
+    <div class="save-actions">
+      <button class="btn" onclick="exportJSON()">JSON書き出し</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()">JSON読み込み</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+      <button class="btn btn-danger" onclick="resetQuestions()">初期化</button>
+    </div>
+  </div>
+
+  <div id="questions-container"></div>
+</div>
+
+<!-- ==================== 出題画面 ==================== -->
+<div id="play-screen">
+  <div class="top-control-bar">
+    <button class="mini-btn" onclick="backToEditor()">← 編集に戻る</button>
+    <button class="mini-btn" onclick="toggleFullscreen()">全画面</button>
+    <button class="mini-btn" id="sound-toggle" onclick="toggleSound()">音: ON</button>
+  </div>
+
+  <!-- 上段 -->
+  <div class="stage-top">
+    <div class="prize-row">
+      <div class="line-left-prize"></div>
+      <div class="hex-border-prize">
+        <div class="hex-box-prize">
+          <span class="prize-yen">¥</span>
+          <span class="prize-amount" id="prize-display">10,000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lifelines">
+      <button class="lifeline-btn" id="ll-5050" onclick="use5050()" title="50:50">50:50</button>
+      <button class="lifeline-btn" id="ll-phone" onclick="usePhone()" title="テレフォン">
+        <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.24 1.01l-2.21 2.2z"/></svg>
+      </button>
+      <button class="lifeline-btn" id="ll-audience" onclick="useAudience()" title="オーディエンス">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 中段（画像） -->
+  <div class="stage-middle">
+    <div class="q-counter" id="q-counter">第 1 問</div>
+    <img id="play-image" alt="問題画像">
+  </div>
+
+  <!-- 下段（問題文＋選択肢） -->
+  <div class="stage-bottom">
+    <div class="hex-row-full">
+      <div class="h-line"></div>
+      <div class="question-hex-border">
+        <div class="question-hex-inner" id="play-question">問題文がここに表示されます</div>
+      </div>
+      <div class="h-line"></div>
+    </div>
+
+    <div class="choices-row-pair">
+      <div class="h-line"></div>
+      <div class="choice-hex-border" id="choice-0" onclick="selectChoice(0)">
+        <div class="choice-hex-inner">
+          <span class="choice-diamond">◆</span>
+          <span class="choice-key">A:</span>
+          <span class="choice-text" id="choice-text-0"></span>
+        </div>
+      </div>
+      <div class="h-line-mid"></div>
+      <div class="choice-hex-border" id="choice-1" onclick="selectChoice(1)">
+        <div class="choice-hex-inner">
+          <span class="choice-diamond">◆</span>
+          <span class="choice-key">B:</span>
+          <span class="choice-text" id="choice-text-1"></span>
+        </div>
+      </div>
+      <div class="h-line"></div>
+    </div>
+
+    <div class="choices-row-pair">
+      <div class="h-line"></div>
+      <div class="choice-hex-border" id="choice-2" onclick="selectChoice(2)">
+        <div class="choice-hex-inner">
+          <span class="choice-diamond">◆</span>
+          <span class="choice-key">C:</span>
+          <span class="choice-text" id="choice-text-2"></span>
+        </div>
+      </div>
+      <div class="h-line-mid"></div>
+      <div class="choice-hex-border" id="choice-3" onclick="selectChoice(3)">
+        <div class="choice-hex-inner">
+          <span class="choice-diamond">◆</span>
+          <span class="choice-key">D:</span>
+          <span class="choice-text" id="choice-text-3"></span>
+        </div>
+      </div>
+      <div class="h-line"></div>
+    </div>
+  </div>
+</div>
+
+<!-- オーディエンス結果 -->
+<div id="audience-modal">
+  <div class="audience-box">
+    <h3 style="color:#00b4e6;">オーディエンスの回答</h3>
+    <div class="audience-bars" id="audience-bars"></div>
+    <button class="btn btn-primary" onclick="closeAudience()">閉じる</button>
+  </div>
+</div>
+
+<!-- 結果画面 -->
+<div id="result-screen">
+  <h2>全問終了！</h2>
+  <div id="result-summary"></div>
+  <div style="display:flex; gap:12px;">
+    <button class="btn btn-primary" onclick="startQuiz()">もう一度挑戦</button>
+    <button class="btn" onclick="backToEditor()">編集画面へ</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "millionaire_quiz_data_v1";
+
+const PRIZE_LIST = [
+  "10,000", "20,000", "30,000", "50,000", "100,000",
+  "150,000", "250,000", "500,000", "750,000", "1,000,000",
+  "1,500,000", "2,500,000", "5,000,000", "7,500,000", "10,000,000"
+];
+
+const DEFAULT_QUESTIONS = [
+  {
+    text: "日本の首都はどこ？",
+    choices: ["大阪", "東京", "名古屋", "福岡"],
+    answer: 1,
+    image: ""
+  },
+  {
+    text: "富士山の標高（約）はどれ？",
+    choices: ["2,776m", "3,176m", "3,776m", "4,176m"],
+    answer: 2,
+    image: ""
+  },
+  {
+    text: "太陽系で最も大きな惑星はどれ？",
+    choices: ["火星", "土星", "地球", "木星"],
+    answer: 3,
+    image: ""
+  }
+];
+
+let questions = loadQuestions();
+
+function loadQuestions() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn("読み込み失敗:", e);
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+}
+
+function saveQuestions(showMsg = true) {
+  const statusEl = document.getElementById("save-status");
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
+    if (showMsg && statusEl) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      statusEl.style.color = "#4ade80";
+      statusEl.textContent = `✓ 自動保存しました（${hh}:${mm}:${ss}）`;
+    }
+  } catch (e) {
+    if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = "⚠ 保存容量の上限を超えました（画像を小さくするかJSON書き出しを使ってください）";
+    }
+  }
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(questions, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "millionaire_quiz_data.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        questions = parsed;
+        saveQuestions(true);
+        renderEditor();
+        alert("クイズデータを読み込みました！");
+      } else {
+        alert("正しいクイズデータではありませんでした。");
+      }
+    } catch {
+      alert("JSONファイルの読み込みに失敗しました。");
+    }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+function resetQuestions() {
+  if (!confirm("保存されているクイズを初期状態（サンプル3問）に戻しますか？")) return;
+  questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+  saveQuestions(true);
+  renderEditor();
+}
+
+let currentIndex = 0;
+let correctCount = 0;
+let isLocked = false;
+let soundEnabled = true;
+let audioCtx = null;
+let used5050 = false, usedPhone = false, usedAudience = false;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById("sound-toggle").textContent = soundEnabled ? "音: ON" : "音: OFF";
+}
+
+function playTone(freq, type, startTime, duration, volume = 0.15) {
+  if (!soundEnabled) return;
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(volume, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+
+// 5秒のサスペンス音
+function playSuspense5s() {
+  if (!soundEnabled) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+
+  const drone = audioCtx.createOscillator();
+  const dGain = audioCtx.createGain();
+  drone.type = "sawtooth";
+  drone.frequency.setValueAtTime(55, now);
+  drone.frequency.linearRampToValueAtTime(62, now + 5);
+  dGain.gain.setValueAtTime(0.06, now);
+  dGain.gain.linearRampToValueAtTime(0.11, now + 4.5);
+  dGain.gain.exponentialRampToValueAtTime(0.001, now + 5.0);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(180, now);
+
+  drone.connect(filter);
+  filter.connect(dGain);
+  dGain.connect(audioCtx.destination);
+  drone.start(now);
+  drone.stop(now + 5.0);
+
+  for (let i = 0; i < 5; i++) {
+    const t = now + i * 0.95;
+    playTone(90, "triangle", t, 0.18, 0.22);
+    playTone(72, "sine", t + 0.18, 0.22, 0.14);
+  }
+}
+
+function playCorrectSE() {
+  if (!soundEnabled) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+  playTone(523.25, "triangle", now, 0.25, 0.2);
+  playTone(659.25, "triangle", now + 0.1, 0.3, 0.2);
+  playTone(783.99, "triangle", now + 0.2, 0.4, 0.2);
+  playTone(1046.5, "sine", now + 0.32, 0.7, 0.22);
+}
+
+function playWrongSE() {
+  if (!soundEnabled) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+  playTone(185, "sawtooth", now, 0.45, 0.18);
+  playTone(130.8, "sawtooth", now + 0.18, 0.7, 0.2);
+}
+
+function playStartSE() {
+  if (!soundEnabled) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+  playTone(110, "triangle", now, 0.5, 0.18);
+  playTone(164.8, "triangle", now + 0.12, 0.6, 0.16);
+}
+
+// 編集画面レンダリング
+function renderEditor() {
+  const container = document.getElementById("questions-container");
+  container.innerHTML = "";
+  const keys = ["A", "B", "C", "D"];
+
+  questions.forEach((q, idx) => {
+    const card = document.createElement("div");
+    card.className = "question-card";
+    card.innerHTML = `
+      <div class="question-card-header">
+        <span class="q-badge">第 ${idx + 1} 問</span>
+        <button class="btn btn-danger" onclick="deleteQuestion(${idx})">削除</button>
+      </div>
+      <div class="form-group">
+        <label>問題文</label>
+        <textarea oninput="questions[${idx}].text = this.value; saveQuestions();">${escapeHtml(q.text)}</textarea>
+      </div>
+      <div class="form-group">
+        <label>問題画像（任意）</label>
+        <div class="image-upload-row">
+          <input type="file" accept="image/*" onchange="handleImageUpload(event, ${idx})">
+          ${q.image ? `<img src="${q.image}" class="preview-thumb"><button class="btn btn-danger" onclick="removeImage(${idx})">画像解除</button>` : ""}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>選択肢（正解にチェック）</label>
+        <div class="choices-grid-edit">
+          ${[0, 1, 2, 3].map(cIdx => `
+            <div class="choice-edit-item">
+              <input type="radio" name="ans-${idx}" ${q.answer === cIdx ? "checked" : ""} onchange="questions[${idx}].answer = ${cIdx}; saveQuestions();">
+              <span class="choice-label-key">${keys[cIdx]}:</span>
+              <input type="text" value="${escapeHtml(q.choices[cIdx])}" oninput="questions[${idx}].choices[${cIdx}] = this.value; saveQuestions();">
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function addQuestion() {
+  questions.push({
+    text: "新しい問題文",
+    choices: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+    answer: 0,
+    image: ""
+  });
+  saveQuestions();
+  renderEditor();
+}
+
+function deleteQuestion(idx) {
+  if (questions.length <= 1) {
+    alert("最低1問は必要です。");
+    return;
+  }
+  questions.splice(idx, 1);
+  saveQuestions();
+  renderEditor();
+}
+
+function handleImageUpload(event, idx) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    questions[idx].image = e.target.result;
+    saveQuestions();
+    renderEditor();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage(idx) {
+  questions[idx].image = "";
+  saveQuestions();
+  renderEditor();
+}
+
+// 出題開始
+function startQuiz() {
+  initAudio();
+  currentIndex = 0;
+  correctCount = 0;
+  used5050 = false;
+  usedPhone = false;
+  usedAudience = false;
+  document.getElementById("ll-5050").classList.remove("used");
+  document.getElementById("ll-phone").classList.remove("used");
+  document.getElementById("ll-audience").classList.remove("used");
+
+  document.getElementById("editor-screen").style.display = "none";
+  document.getElementById("result-screen").style.display = "none";
+  document.getElementById("play-screen").style.display = "flex";
+  loadQuestion();
+}
+
+function backToEditor() {
+  document.getElementById("play-screen").style.display = "none";
+  document.getElementById("result-screen").style.display = "none";
+  document.getElementById("editor-screen").style.display = "block";
+}
+
+function loadQuestion() {
+  isLocked = false;
+  const q = questions[currentIndex];
+  const prize = PRIZE_LIST[Math.min(currentIndex, PRIZE_LIST.length - 1)];
+  document.getElementById("prize-display").textContent = prize;
+  document.getElementById("q-counter").textContent = `第 ${currentIndex + 1} 問 / 全 ${questions.length} 問`;
+  document.getElementById("play-question").textContent = q.text;
+
+  const imgEl = document.getElementById("play-image");
+  if (q.image) {
+    imgEl.src = q.image;
+    imgEl.style.display = "block";
+  } else {
+    imgEl.style.display = "none";
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const box = document.getElementById(`choice-${i}`);
+    box.className = "choice-hex-border";
+    document.getElementById(`choice-text-${i}`).textContent = q.choices[i];
+  }
+  playStartSE();
+}
+
+function selectChoice(idx) {
+  if (isLocked) return;
+  isLocked = true;
+
+  const q = questions[currentIndex];
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`choice-${i}`).classList.add("locked");
+  }
+  document.getElementById(`choice-${idx}`).classList.add("selected");
+
+  playSuspense5s();
+
+  setTimeout(() => {
+    const correctBox = document.getElementById(`choice-${q.answer}`);
+    if (idx === q.answer) {
+      correctCount++;
+      correctBox.classList.remove("selected");
+      correctBox.classList.add("correct");
+      playCorrectSE();
+    } else {
+      document.getElementById(`choice-${idx}`).classList.remove("selected");
+      document.getElementById(`choice-${idx}`).classList.add("wrong");
+      correctBox.classList.add("correct");
+      playWrongSE();
+    }
+
+    setTimeout(() => {
+      currentIndex++;
+      if (currentIndex < questions.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }, 2200);
+  }, 5000);
+}
+
+function showResult() {
+  document.getElementById("play-screen").style.display = "none";
+  document.getElementById("result-screen").style.display = "flex";
+  document.getElementById("result-summary").textContent =
+    `${questions.length}問中 ${correctCount}問 正解！`;
+}
+
+// ライフライン
+function use5050() {
+  if (used5050 || isLocked) return;
+  used5050 = true;
+  document.getElementById("ll-5050").classList.add("used");
+  const q = questions[currentIndex];
+  const wrongs = [0, 1, 2, 3].filter(i => i !== q.answer);
+  wrongs.sort(() => Math.random() - 0.5);
+  wrongs.slice(0, 2).forEach(i => {
+    document.getElementById(`choice-${i}`).classList.add("hidden-5050");
+  });
+}
+
+function usePhone() {
+  if (usedPhone || isLocked) return;
+  usedPhone = true;
+  document.getElementById("ll-phone").classList.add("used");
+  const q = questions[currentIndex];
+  const keys = ["A", "B", "C", "D"];
+  alert(`テレフォン：「うーん、自信は80%くらいだけど、${keys[q.answer]} だと思うよ！」`);
+}
+
+function useAudience() {
+  if (usedAudience || isLocked) return;
+  usedAudience = true;
+  document.getElementById("ll-audience").classList.add("used");
+  const q = questions[currentIndex];
+  const keys = ["A", "B", "C", "D"];
+  const pcts = [0, 0, 0, 0];
+  let remain = 100;
+  pcts[q.answer] = 52 + Math.floor(Math.random() * 24);
+  remain -= pcts[q.answer];
+  const others = [0, 1, 2, 3].filter(i => i !== q.answer);
+  others.forEach((i, k) => {
+    if (k === others.length - 1) {
+      pcts[i] = remain;
+    } else {
+      const val = Math.floor(Math.random() * remain);
+      pcts[i] = val;
+      remain -= val;
+    }
+  });
+
+  const bars = document.getElementById("audience-bars");
+  bars.innerHTML = pcts.map((p, i) => `
+    <div class="bar-col">
+      <div class="bar-pct">${p}%</div>
+      <div class="bar-fill" style="height:${Math.max(4, p * 1.4)}px;"></div>
+      <div class="bar-label">${keys[i]}</div>
+    </div>
+  `).join("");
+  document.getElementById("audience-modal").style.display = "flex";
+}
+
+function closeAudience() {
+  document.getElementById("audience-modal").style.display = "none";
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+renderEditor();
+</script>
+</body>
+</html>
